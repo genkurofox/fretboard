@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fretboard</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 120px 24px 24px;
+    background: #f3f3f1;
+    color: #222;
+  }
+  h1 {
+    margin: 0 0 20px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .panel {
+    background: white;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .panel-title {
+    font-weight: 600;
+    font-size: 15px;
+    margin-right: 4px;
+    color: #333;
+  }
+  .control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .control label {
+    font-size: 13px;
+    color: #666;
+  }
+  select {
+    padding: 5px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  select:focus { outline: 2px solid #2266cc; outline-offset: 1px; }
+  .panel-body { display: flex; gap: 16px; align-items: stretch; }
+  .fretboard-container {
+    width: 100%;
+    overflow-x: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  svg { display: block; max-width: 100%; height: auto; }
+  .side-info {
+    flex: 0 0 232px;
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-left: 1px solid #ececec;
+    padding-left: 16px;
+  }
+  /* Per-fretboard option list: Kind / Root / Type / Display stacked as one group. */
+  .si-controls { display: flex; flex-direction: column; gap: 9px; }
+  .si-control { display: flex; flex-direction: column; gap: 4px; }
+  .si-control label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.04em; }
+  .si-control select { width: 100%; }
+  .si-text { min-width: 0; }
+  .si-name { font-size: 17px; font-weight: 700; color: #222; margin-bottom: 3px; }
+  .si-notes { font-size: 13px; color: #888; letter-spacing: 1.5px; margin-bottom: 9px; }
+  .si-desc { font-size: 12.5px; line-height: 1.5; color: #555; }
+  .legend {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #666;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .app-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    padding: 18px 24px;
+    background: linear-gradient(180deg, #241a14, #160f0b);
+    border-bottom: 3px solid #a8432c;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.40);
+  }
+  .brand { display: flex; flex-direction: row; align-items: center; gap: 1in; margin-right: 1in; }
+  .brand-logo { height: 69px; width: 69px; border-radius: 6px; display: block; }
+  .app-header h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.04; color: #ecdfca; }
+  .brand-by {
+    margin-top: 4px;
+    border: 1.5px solid #c0573c;
+    color: #d2674a;
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .app-header .control label { color: #cbb89c; }
+  .app-header select { background: rgba(255,255,255,0.07); border-color: rgba(208,176,140,0.45); color: #ecdfca; cursor: pointer; }
+  .app-header select:hover { background: rgba(168,67,44,0.85); border-color: #a8432c; color: #fff; }
+  .app-header select option { color: #222; }
+  .icon-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(208,176,140,0.45);
+    background: rgba(255,255,255,0.07);
+    color: #ecdfca;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .icon-btn:hover { background: rgba(168,67,44,0.85); border-color: #a8432c; color: #fff; }
+  .config-btn {
+    padding: 7px 14px;
+    border: 1px solid rgba(208,176,140,0.45);
+    border-radius: 6px;
+    background: rgba(255,255,255,0.07);
+    font-size: 14px;
+    font-family: inherit;
+    color: #ecdfca;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .config-btn:hover { background: rgba(168,67,44,0.85); border-color: #a8432c; color: #fff; }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 10px;
+    padding: 24px 26px;
+    max-width: 580px;
+    width: 100%;
+    max-height: 82vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+  }
+  .modal h2 { margin: 0 0 12px; font-size: 19px; }
+  .modal p { font-size: 14px; line-height: 1.55; color: #444; margin: 0 0 12px; }
+  .modal ul { font-size: 14px; line-height: 1.5; color: #444; margin: 0 0 12px; padding-left: 0; list-style: none; }
+  .modal li { margin: 0 0 8px; }
+  .modal li strong { color: #222; }
+  .modal-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .modal-btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 6px;
+    background: #2266cc;
+    color: white;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .modal-btn:hover { background: #1a52a8; }
+  .preset-group {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #999;
+    margin: 16px 0 6px;
+  }
+  .preset-group:first-child { margin-top: 4px; }
+  .preset {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .preset:hover { background: #f5f7fb; border-color: #d9e2f2; }
+  .preset-icon {
+    flex: none;
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .preset-title { font-size: 14px; font-weight: 700; color: #222; margin-bottom: 2px; }
+  .preset-sub { font-size: 12.5px; line-height: 1.45; color: #888; }
+  /* View modes — per-mode fretboard sizing */
+  body.view-full  .fretboard-container svg,
+  body.view-one   .fretboard-container svg { width: 100%; }
+  body.view-pct80 .fretboard-container svg { width: 80%; margin: 0 auto; }
+  /* All three at once: flex column that splits the real available height —
+     the three panels share whatever space is left after the header/chrome. */
+  body.view-all { height: 100vh; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; }
+  body.view-all .app-header { flex: none; }
+  body.view-all .panel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin-bottom: 12px; }
+  body.view-all .panel:last-of-type { margin-bottom: 0; }
+  body.view-all .panel-header,
+  body.view-all .legend { flex: none; }
+  /* Hide the op panel's A/B caption here so all three boards get equal height. */
+  body.view-all .op-caption { display: none; }
+  body.view-all .si-text { display: none; }
+  body.view-all .side-info { flex: 0 0 150px; }
+  body.view-all .panel-body { flex: 1 1 auto; min-height: 0; }
+  body.view-all .fretboard-container { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  body.view-all .fretboard-container svg { height: 100%; width: auto; max-width: 100%; max-height: 100%; }
+  /* One-at-a-time focus mode */
+  #one-nav { display: none; align-items: center; gap: 12px; margin: 0 0 16px; }
+  body.view-one #one-nav { display: flex; }
+  body.view-one .panel { display: none; }
+  body.view-one .panel.is-focused { display: block; }
+  .nav-btn {
+    width: 30px; height: 30px;
+    border-radius: 6px;
+    border: 1px solid #bbb;
+    background: white;
+    color: #555;
+    font-size: 14px;
+    cursor: pointer;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .nav-btn:hover { background: #2266cc; color: white; border-color: #2266cc; }
+  #one-label { font-size: 13px; color: #555; font-weight: 600; }
+</style>
+</head>
+<body class="view-full">
+<div class="app-header">
+  <div class="brand">
+    <h1>Fretboard</h1>
+  </div>
+  <div class="control">
+    <label>View</label>
+    <select id="view-select">
+      <option value="full">Full width</option>
+      <option value="pct80">80% width</option>
+      <option value="all">All three at once</option>
+      <option value="one">One at a time</option>
+    </select>
+  </div>
+  <div class="control">
+    <label>Wood</label>
+    <select id="wood-select"></select>
+  </div>
+  <div class="control">
+    <label>Notes</label>
+    <select id="notes-select"></select>
+  </div>
+  <button class="config-btn" id="presets-btn">▦ Templates</button>
+  <button class="icon-btn" id="help-btn" title="About this app" aria-label="About this app">?</button>
+</div>
+<div id="one-nav">
+  <button class="nav-btn" id="one-prev" aria-label="Previous fretboard">▲</button>
+  <span id="one-label">Fretboard A</span>
+  <button class="nav-btn" id="one-next" aria-label="Next fretboard">▼</button>
+</div>
+<div class="panel" id="panel-1"></div>
+<div class="panel" id="panel-2"></div>
+<div class="panel" id="panel-3"></div>
+
+<div class="modal-backdrop" id="help-modal" role="dialog" aria-modal="true" aria-label="About this app">
+  <div class="modal">
+    <h2>About Fretboard</h2>
+    <p>Fretboard maps scales and chords onto a guitar neck, so you can see their structure directly instead of deriving it from notation or charts.</p>
+    <p>Seeing where notes fall — and how the same shapes recur across the neck — makes the patterns concrete. For visual learners in particular, that's often a faster path to understanding than working from formulas.</p>
+    <p><strong>Using it:</strong></p>
+    <ul>
+      <li><strong>The top two boards</strong> each display one scale or chord. Set a root and type, and the notes appear across the neck; switch <em>Display</em> between note names and intervals.</li>
+      <li><strong>The third board compares them</strong> — the notes they share, those unique to each, or the full combination. A direct way to see how a chord sits inside a scale, or how two keys relate. Notes are colored by which board they come from.</li>
+      <li><strong>Wood</strong> and <strong>Notes</strong> restyle the board and palette, <strong>View</strong> sets the layout, and your choices are saved for next time.</li>
+    </ul>
+    <p>For a starting point, <strong>▦ Templates</strong> collects ready-made comparisons, each illustrating one concept.</p>
+    <div class="modal-actions"><button class="modal-btn" data-close>OK</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="presets-modal" role="dialog" aria-modal="true" aria-label="Templates">
+  <div class="modal">
+    <h2>Templates</h2>
+    <p>Pick a comparison to load it into all three fretboards.</p>
+    <div id="presets-list"></div>
+    <div class="modal-actions"><button class="modal-btn" data-close>Close</button></div>
+  </div>
+</div>
+<script>
+  const NOTES = ['A','A#','B','C','C#','D','D#','E','F','F#','G','G#'];
+  const noteIndex = (n) => NOTES.indexOf(n);
+  const display = (n) => n.replace('#', '♯');
+
+  // High string (top) to low string (bottom). Standard tuning.
+  const TUNING = ['E','B','G','D','A','E'];
+  const NUM_FRETS = 15;
+
+  const SCALES = {
+    'Major (Ionian)': [0,2,4,5,7,9,11],
+    'Natural Minor (Aeolian)': [0,2,3,5,7,8,10],
+    'Harmonic Minor': [0,2,3,5,7,8,11],
+    'Melodic Minor': [0,2,3,5,7,9,11],
+    'Major Pentatonic': [0,2,4,7,9],
+    'Minor Pentatonic': [0,3,5,7,10],
+    'Blues': [0,3,5,6,7,10],
+    'Dorian': [0,2,3,5,7,9,10],
+    'Phrygian': [0,1,3,5,7,8,10],
+    'Lydian': [0,2,4,6,7,9,11],
+    'Mixolydian': [0,2,4,5,7,9,10],
+    'Locrian': [0,1,3,5,6,8,10],
+    'Chromatic': [0,1,2,3,4,5,6,7,8,9,10,11],
+  };
+
+  const CHORDS = {
+    'Major': [0,4,7],
+    'Minor': [0,3,7],
+    'Diminished': [0,3,6],
+    'Augmented': [0,4,8],
+    'sus2': [0,2,7],
+    'sus4': [0,5,7],
+    '6': [0,4,7,9],
+    'm6': [0,3,7,9],
+    'maj7': [0,4,7,11],
+    'm7': [0,3,7,10],
+    '7 (dom7)': [0,4,7,10],
+    'm7♭5 (half-dim)': [0,3,6,10],
+    'dim7': [0,3,6,9],
+    'add9': [0,2,4,7],
+    '9': [0,2,4,7,10],
+    'maj9': [0,2,4,7,11],
+    'm9': [0,2,3,7,10],
+  };
+
+  const INTERVALS = ['R','m2','M2','m3','M3','P4','TT','P5','m6','M6','m7','M7'];
+
+  // Brief explanations for the side info panel, keyed by chord/scale type name.
+  const DESCRIPTIONS = {
+    // chords
+    'Major': 'Triad 1 3 5 — bright and stable, the default “happy” chord.',
+    'Minor': 'Triad 1 ♭3 5 — darker and sadder than major.',
+    'Diminished': 'Triad 1 ♭3 ♭5 — tense and unstable; wants to resolve.',
+    'Augmented': 'Triad 1 3 ♯5 — dreamy and unsettled; symmetric.',
+    'sus2': '1 2 5 — the 3rd replaced by the 2nd. Open and airy.',
+    'sus4': '1 4 5 — the 3rd replaced by the 4th. Suspended; pulls to the 3rd.',
+    '6': '1 3 5 6 — major triad plus a 6th. Sweet, vintage pop and jazz.',
+    'm6': '1 ♭3 5 6 — minor with a bright natural 6th. Jazz, bossa.',
+    'maj7': '1 3 5 7 — lush and restful. Jazz, soul, ballads.',
+    'm7': '1 ♭3 5 ♭7 — smooth minor 7th. Soul, funk, jazz.',
+    '7 (dom7)': '1 3 5 ♭7 — bluesy and restless; pulls home. Blues, rock, jazz.',
+    'm7♭5 (half-dim)': '1 ♭3 ♭5 ♭7 — half-diminished; the “ii” of a minor key. Moody jazz.',
+    'dim7': '1 ♭3 ♭5 ♭♭7 — stacked minor 3rds; very tense and symmetric.',
+    'add9': '1 3 5 9 — major triad plus a 9th (no 7th). Colorful pop.',
+    '9': '1 3 5 ♭7 9 — dominant 9th. Funk, blues, soul.',
+    'maj9': '1 3 5 7 9 — rich and dreamy. Jazz, R&B.',
+    'm9': '1 ♭3 5 ♭7 9 — smooth and soulful.',
+    // scales
+    'Major (Ionian)': '1 2 3 4 5 6 7 — the major scale; bright and familiar. Pop, country, classical.',
+    'Natural Minor (Aeolian)': '1 2 ♭3 4 5 ♭6 ♭7 — the natural minor. Rock, pop, film.',
+    'Harmonic Minor': '1 2 ♭3 4 5 ♭6 7 — minor with a raised 7th. Exotic; classical, neoclassical metal.',
+    'Melodic Minor': '1 2 ♭3 4 5 6 7 — minor with raised 6th and 7th. Jazz.',
+    'Major Pentatonic': '1 2 3 5 6 — five notes, no half-steps. Country, folk, classic rock.',
+    'Minor Pentatonic': '1 ♭3 4 5 ♭7 — the go-to solo scale. Blues, rock.',
+    'Blues': '1 ♭3 4 ♭5 5 ♭7 — minor pentatonic plus the ♭5 “blue note.” Blues, rock.',
+    'Dorian': '1 2 ♭3 4 5 6 ♭7 — minor with a bright natural 6th. Jazz, funk, modal rock.',
+    'Phrygian': '1 ♭2 ♭3 4 5 ♭6 ♭7 — dark, Spanish flavor from the ♭2. Flamenco, metal.',
+    'Lydian': '1 2 3 ♯4 5 6 7 — major with a raised 4th. Dreamy, cinematic.',
+    'Mixolydian': '1 2 3 4 5 6 ♭7 — major with a ♭7. Blues, rock, funk.',
+    'Locrian': '1 ♭2 ♭3 4 ♭5 ♭6 ♭7 — the darkest mode; unstable. Metal, jazz.',
+    'Chromatic': 'All twelve notes — every semitone; used for passing tones.',
+  };
+
+  // Brief explanations for the Compared board, keyed by operation.
+  const OP_DESCRIPTIONS = {
+    'Intersection (A ∩ B)': 'Only the notes both boards share.',
+    'Union (A ∪ B)': 'Every note found in either board.',
+    'A − B': 'Notes in Fretboard A but not in B.',
+    'B − A': 'Notes in Fretboard B but not in A.',
+    'Symmetric difference (A △ B)': 'Notes in exactly one board — what changes between them.',
+    'Complement (in neither)': 'Notes that appear in neither board.',
+  };
+
+  // Display names for the three panels (1 → Fretboard A, 2 → Fretboard B, 3 → Compared).
+  const PANEL_LABELS = { 1: 'Fretboard A', 2: 'Fretboard B', 3: 'Compared' };
+  const panelLabel = (idx) => PANEL_LABELS[idx] || `Fretboard ${idx}`;
+
+  // ---- Persisted user settings (localStorage; degrades gracefully if blocked) ----
+  const SETTINGS_KEY = 'fretboard.settings.v1';
+  const SAVED = (() => {
+    try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; }
+  })();
+
+  // ---- Wood: solid board color + a bright "ink" for strings / inlays / note
+  // outlines. Frets are steel (same metal regardless of wood). ----
+  const WOODS = {
+    'Maple':    { bg:'#d9caa6', ink:'#ffffff', inkAlpha:1, fret:'#eef1f3', inkSolid:'#d1e0ee', inkCoiled:'#828e99' },  // bright near-silver frets; plain strings lighter, wound strings darker
+    'Rosewood': { bg:'#5a3a2a', ink:'#ece2d4' },  // medium-dark, brighter strings
+    'Ebony':    { bg:'#241f1a', ink:'#cdc6b6' },  // near-black, light strings
+  };
+  const FRET = '#c4c8cd';  // steel fret wire
+  const woodName = WOODS[SAVED.wood] ? SAVED.wood : 'Rosewood';
+  let wood = WOODS[woodName];
+
+  // ---- Notes: per-panel note-fill families. Fretboard A (panel 1) and
+  // Fretboard B (panel 2) draw from different color families:
+  //   aRoot/aTones  → panel A's root note + its other tones
+  //   bRoot/bTones  → panel B's root note + its other tones
+  //   neither       → op panel's "in neither" set
+  //   (op panel: A-only = aRoot, B-only = bRoot; "in both" = diagonal A/B split)
+  // Each theme is a two-pole pair: pole A = Fretboard A (top/"above"),
+  // pole B = Fretboard B ("below").
+  const NOTE_THEMES = {
+    'Ice v Fire': {          // cool above, warm below
+      aRoot:'#2a6f97', aTones:'#62b6cb',   // cool: ocean blue + sky
+      bRoot:'#c44536', bTones:'#e9a23b',   // warm: warm red + amber
+      neither:'#7a7a7a',
+    },
+    'Blue v Gold': {         // strong blue above, gold below
+      aRoot:'#1d4e89', aTones:'#4a90d9',   // royal blue + bright blue
+      bRoot:'#bf8f1e', bTones:'#e6c84e',   // deep gold + light gold
+      neither:'#7a7a7a',
+    },
+    'Red v Blue': {          // literal — red above, blue below
+      aRoot:'#c1272d', aTones:'#e8635f',   // red + coral
+      bRoot:'#1f4e9c', bTones:'#5a8fd6',   // blue + light blue
+      neither:'#7a7a7a',
+    },
+    'Mordor v Gandalf': {  // ugly green-black above, white wizard below
+      aRoot:'#243019', aTones:'#4d5f2b',   // Mordor: greenish-black + putrid olive
+      bRoot:'#6b7c93', bTones:'#dfe4ea',   // Gandalf: storm grey + pale silver
+      neither:'#6f6f6f',
+    },
+    'Bulldogs v Yellow Jackets': {  // rivalry — Bulldogs (red) above, Jackets (yellow) below; black shared
+      aRoot:'#c8152b', aTones:'#232323',   // Bulldogs: red + black
+      bRoot:'#ecc20c', bTones:'#232323',   // Yellow Jackets: yellow + black
+      neither:'#7a7a7a',
+    },
+    'Seminoles v Gators': {  // Seminoles (red/yellow) above, Gators (orange/green) below
+      aRoot:'#7c1f2b', aTones:'#f2c20a',   // Seminoles: maroon + gold
+      bRoot:'#e8731c', bTones:'#2f8f4e',   // Gators: orange + green
+      neither:'#7a7a7a',
+    },
+  };
+  const notesName = NOTE_THEMES[SAVED.notes] ? SAVED.notes : (NOTE_THEMES['Ice v Fire'] ? 'Ice v Fire' : Object.keys(NOTE_THEMES)[0]);
+  let notes = NOTE_THEMES[notesName];
+
+  // Legible label color for a given fill (dark text on light fills, white on dark).
+  function lum(hex) {
+    const h = hex.replace('#', '');
+    const r = parseInt(h.slice(0,2),16)/255, g = parseInt(h.slice(2,4),16)/255, b = parseInt(h.slice(4,6),16)/255;
+    return 0.299*r + 0.587*g + 0.114*b;
+  }
+  const inkFor = (hex) => lum(hex) > 0.62 ? '#1d1d1d' : '#ffffff';
+
+  // Live pitch-class state published by each source panel, so the operation
+  // panel can react to changes. Keyed by panel index.
+  const panelData = {};
+  const opSubscribers = [];
+  function publishPanel(idx, data) {
+    panelData[idx] = data;
+    opSubscribers.forEach(fn => fn());
+  }
+
+  function computePitchClasses(root, intervals) {
+    const r = noteIndex(root);
+    return new Set(intervals.map(i => (r + i) % 12));
+  }
+
+  function buildPanel(panelEl, panelIdx, defaults, onModeChange) {
+    const state = { ...defaults };
+    if (state.mode !== 'Scale' && state.mode !== 'Chord') state.mode = 'Scale';   // None is no longer an option
+    const family = panelIdx === 1 ? 'a' : 'b';   // which Notes color family this panel uses
+
+    panelEl.innerHTML = `
+      <div class="panel-header">
+        <span class="panel-title">${panelLabel(panelIdx)}</span>
+      </div>
+      <div class="panel-body">
+        <div class="fretboard-container"></div>
+        <div class="side-info">
+          <div class="si-controls">
+            <div class="si-control">
+              <label>Kind</label>
+              <select data-ctrl="mode">
+                <option value="Scale">Scale</option>
+                <option value="Chord">Chord</option>
+              </select>
+            </div>
+            <div class="si-control" data-when="root">
+              <label>Root</label>
+              <select data-ctrl="root">
+                ${NOTES.map(n => `<option value="${n}">${display(n)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="si-control">
+              <label>Type</label>
+              <select data-ctrl="type"></select>
+            </div>
+            <div class="si-control" data-when="display">
+              <label>Labels</label>
+              <select data-ctrl="display">
+                <option value="Notes">Note names</option>
+                <option value="Intervals">Intervals</option>
+              </select>
+            </div>
+          </div>
+          <div class="si-text"></div>
+        </div>
+      </div>
+      <div class="legend"></div>
+    `;
+
+    const modeSel = panelEl.querySelector('[data-ctrl=mode]');
+    const rootSel = panelEl.querySelector('[data-ctrl=root]');
+    const typeSel = panelEl.querySelector('[data-ctrl=type]');
+    const displaySel = panelEl.querySelector('[data-ctrl=display]');
+    const rootCtrl = panelEl.querySelector('[data-when=root]');
+    const displayCtrl = panelEl.querySelector('[data-when=display]');
+    const fbContainer = panelEl.querySelector('.fretboard-container');
+    const siTextEl = panelEl.querySelector('.si-text');
+    const legendEl = panelEl.querySelector('.legend');
+
+    function refreshTypeOptions() {
+      const map = state.mode === 'Scale' ? SCALES : state.mode === 'Chord' ? CHORDS : null;
+      if (!map) { typeSel.innerHTML = ''; return; }
+      const keys = Object.keys(map);
+      typeSel.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join('');
+      if (!keys.includes(state.type)) state.type = keys[0];
+      typeSel.value = state.type;
+    }
+
+    function syncVisibility() {
+      const active = state.mode !== 'None';
+      rootCtrl.style.display = active ? '' : 'none';
+      displayCtrl.style.display = active ? '' : 'none';
+    }
+
+    function renderLegend() {
+      if (state.mode === 'None') { legendEl.innerHTML = ''; return; }
+      const famRoot = notes[family + 'Root'], famTones = notes[family + 'Tones'];
+      const otherLabel = state.mode === 'Scale' ? 'Scale tones' : 'Chord tones';
+      legendEl.innerHTML = `
+        <span class="legend-item"><span class="legend-dot" style="background:${famRoot}"></span>Root (${display(state.root)})</span>
+        <span class="legend-item"><span class="legend-dot" style="background:${famTones}"></span>${otherLabel}</span>
+      `;
+    }
+
+    function renderInfo() {
+      const intervals = (state.mode === 'Scale' ? SCALES : CHORDS)[state.type] || [];
+      const rootIdx = noteIndex(state.root);
+      const notesStr = intervals.map(i => display(NOTES[(rootIdx + i) % 12])).join(' ');
+      siTextEl.innerHTML = `
+        <div class="si-name">${display(state.root)} ${state.type}</div>
+        <div class="si-notes">${notesStr}</div>
+        <div class="si-desc">${DESCRIPTIONS[state.type] || ''}</div>
+      `;
+    }
+
+    function render() {
+      syncVisibility();
+      let highlighted = new Set();
+      let rootPc = -1;
+      if (state.mode !== 'None') {
+        const intervals = (state.mode === 'Scale' ? SCALES : CHORDS)[state.type];
+        if (intervals) {
+          highlighted = computePitchClasses(state.root, intervals);
+          rootPc = noteIndex(state.root);
+        }
+      }
+      fbContainer.innerHTML = renderFretboard(highlighted, rootPc, state.mode, state.display, null, family);
+      renderLegend();
+      renderInfo();
+      publishPanel(panelIdx, { highlighted, rootPc, mode: state.mode, root: state.root, type: state.type });
+    }
+
+    modeSel.addEventListener('change', () => {
+      state.mode = modeSel.value;
+      refreshTypeOptions();
+      render();
+      if (onModeChange) onModeChange(state.mode);   // keep the other source panel's Mode in sync
+    });
+    rootSel.addEventListener('change', () => { state.root = rootSel.value; render(); });
+    typeSel.addEventListener('change', () => { state.type = typeSel.value; render(); });
+    displaySel.addEventListener('change', () => { state.display = displaySel.value; render(); });
+
+    modeSel.value = state.mode;
+    rootSel.value = state.root;
+    refreshTypeOptions();
+    typeSel.value = state.type;
+    displaySel.value = state.display;
+    render();
+
+    return {
+      setConfig(cfg) {
+        if (cfg.mode !== undefined) state.mode = cfg.mode;
+        if (cfg.root !== undefined) state.root = cfg.root;
+        if (cfg.type !== undefined) state.type = cfg.type;
+        if (cfg.display !== undefined) state.display = cfg.display;
+        modeSel.value = state.mode;
+        refreshTypeOptions();
+        rootSel.value = state.root;
+        typeSel.value = state.type;
+        displaySel.value = state.display;
+        render();
+      },
+      rerender: render,
+      getConfig: () => ({ mode: state.mode, root: state.root, type: state.type, display: state.display }),
+    };
+  }
+
+  function renderFretboard(highlighted, rootPc, mode, displayMode, sources = null, family = 'a') {
+    const margin = { top: 28, right: 20, bottom: 58, left: 80 };
+    const edgePad = 16; // gap between the outer strings and the neck edge
+    const fretW = 56;
+    const stringSpacing = 30;
+    const numStrings = TUNING.length;
+    const width = margin.left + margin.right + NUM_FRETS * fretW;
+    const height = margin.top + margin.bottom + (numStrings - 1) * stringSpacing;
+
+    const stringY = (s) => margin.top + s * stringSpacing;
+    // Equal-temperament fret spacing: distance from the nut to fret n is a
+    // fixed fraction of the scale length, 1 - 2^(-n/12). Normalize by the last
+    // fret so the 0..NUM_FRETS span fills the same board width as before.
+    const scalePos = (n) => 1 - Math.pow(2, -n / 12);
+    const fretSpan = scalePos(NUM_FRETS);
+    const fretLineX = (n) => margin.left + (scalePos(n) / fretSpan) * (NUM_FRETS * fretW);
+    // Fretted-note dot position: midway between fret line n-1 and n.
+    // Open-note dot position: just left of the nut.
+    const fretX = (n) => n === 0 ? margin.left - 30 : (fretLineX(n - 1) + fretLineX(n)) / 2;
+
+    const topY = stringY(0) - edgePad;
+    const botY = stringY(numStrings - 1) + edgePad;
+    const midY = (stringY(0) + stringY(numStrings - 1)) / 2;
+
+    const parts = [];
+    parts.push(`<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Guitar fretboard">`);
+
+    // Diagonal A/B split fill for notes that belong to both sources (op panel only)
+    if (mode === 'Result') {
+      parts.push(`<defs><linearGradient id="abSplit" x1="0" y1="0" x2="1" y2="1"><stop offset="50%" stop-color="${notes.aRoot}"/><stop offset="50%" stop-color="${notes.bRoot}"/></linearGradient></defs>`);
+    }
+
+    // Fretboard background (solid wood color)
+    parts.push(`<rect x="${margin.left}" y="${topY}" width="${NUM_FRETS * fretW}" height="${botY - topY}" fill="${wood.bg}"/>`);
+
+    // Inlay markers
+    for (const f of [3, 5, 7, 9, 15]) {
+      parts.push(`<circle cx="${fretX(f)}" cy="${midY}" r="6" fill="${wood.ink}" fill-opacity="0.3"/>`);
+    }
+    parts.push(`<circle cx="${fretX(12)}" cy="${midY - stringSpacing}" r="6" fill="${wood.ink}" fill-opacity="0.3"/>`);
+    parts.push(`<circle cx="${fretX(12)}" cy="${midY + stringSpacing}" r="6" fill="${wood.ink}" fill-opacity="0.3"/>`);
+
+    // Fret lines (steel) — fret 0 is the nut, drawn separately below
+    for (let f = 1; f <= NUM_FRETS; f++) {
+      parts.push(`<line x1="${fretLineX(f)}" y1="${topY}" x2="${fretLineX(f)}" y2="${botY}" stroke="${wood.fret ?? FRET}" stroke-width="3"/>`);
+    }
+
+    // Nut: a solid bone bar at fret 0, a bit wider than the frets
+    const nutW = 8;
+    parts.push(`<rect x="${margin.left}" y="${topY}" width="${nutW}" height="${botY - topY}" rx="1.5" fill="#e7dcc1" stroke="#b9a888" stroke-width="0.75"/>`);
+
+    // Strings — top 3 (high E, B, G) are plain/solid; bottom 3 (D, A, low E) are wound/coiled.
+    for (let s = 0; s < numStrings; s++) {
+      const sw = 1 + s * 0.3;
+      const stringColor = (s < 3 ? wood.inkSolid : wood.inkCoiled) ?? wood.ink;
+      parts.push(`<line x1="${margin.left}" y1="${stringY(s)}" x2="${margin.left + NUM_FRETS * fretW}" y2="${stringY(s)}" stroke="${stringColor}" stroke-opacity="${wood.inkAlpha ?? 0.85}" stroke-width="${sw}"/>`);
+    }
+
+    // Fret numbers
+    for (let f = 1; f <= NUM_FRETS; f++) {
+      parts.push(`<text x="${fretX(f)}" y="${botY + 18}" text-anchor="middle" font-size="11" fill="#666">${f}</text>`);
+    }
+
+    // Position-marker dots below the numbers, mirroring the neck inlays (12 = double)
+    const dotRowY = botY + 32;
+    for (const f of [3, 5, 7, 9, 15]) {
+      parts.push(`<circle cx="${fretX(f)}" cy="${dotRowY}" r="3.5" fill="#9a9a9a"/>`);
+    }
+    parts.push(`<circle cx="${fretX(12) - 5}" cy="${dotRowY}" r="3.5" fill="#9a9a9a"/>`);
+    parts.push(`<circle cx="${fretX(12) + 5}" cy="${dotRowY}" r="3.5" fill="#9a9a9a"/>`);
+
+    // Open-string tuning labels (left of nut)
+    for (let s = 0; s < numStrings; s++) {
+      parts.push(`<text x="${margin.left - 60}" y="${stringY(s) + 4}" text-anchor="start" font-size="13" font-weight="600" fill="#333">${display(TUNING[s])}</text>`);
+    }
+
+    // Note dots
+    if (mode !== 'None' && highlighted.size > 0) {
+      const famRoot = notes[family + 'Root'], famTones = notes[family + 'Tones'];
+      for (let s = 0; s < numStrings; s++) {
+        const openIdx = noteIndex(TUNING[s]);
+        for (let f = 0; f <= NUM_FRETS; f++) {
+          const pc = (openIdx + f) % 12;
+          if (!highlighted.has(pc)) continue;
+          let fill, isSplit = false;
+          if (mode === 'Result' && sources) {
+            const inA = sources.a.has(pc);
+            const inB = sources.b.has(pc);
+            if (inA && inB) { fill = 'url(#abSplit)'; isSplit = true; }
+            else fill = inA ? notes.aRoot : inB ? notes.bRoot : notes.neither;
+          } else {
+            fill = pc === rootPc ? famRoot : famTones;
+          }
+          const label = (displayMode === 'Intervals' && rootPc >= 0)
+            ? INTERVALS[(pc - rootPc + 12) % 12]
+            : display(NOTES[pc]);
+          // Two-character labels need a slightly smaller font to fit
+          const fontSize = label.length >= 2 ? 10 : 11;
+          const cx = fretX(f);
+          const cy = stringY(s);
+          if (f === 0) {
+            // Open: hollow ring so it doesn't get confused with the tuning label
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="11" fill="white" stroke="${fill}" stroke-width="2.5"/>`);
+            parts.push(`<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="${fontSize}" font-weight="700" fill="${fill}">${label}</text>`);
+          } else {
+            const tc = isSplit ? '#fff' : inkFor(fill);
+            const halo = isSplit ? ' stroke="rgba(0,0,0,0.5)" stroke-width="2.6" style="paint-order:stroke"' : '';
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="12" fill="${fill}" stroke="${wood.ink}" stroke-width="1.5"/>`);
+            parts.push(`<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="${fontSize}" font-weight="700" fill="${tc}"${halo}>${label}</text>`);
+          }
+        }
+      }
+    }
+
+    parts.push(`</svg>`);
+    return parts.join('');
+  }
+
+  // Set operations on two source panels' pitch-class sets. Each takes the
+  // highlighted Sets of A and B and returns a new Set of pitch classes.
+  const OPERATIONS = {
+    'Intersection (A ∩ B)': (a, b) => new Set([...a].filter(x => b.has(x))),
+    'Union (A ∪ B)': (a, b) => new Set([...a, ...b]),
+    'A − B': (a, b) => new Set([...a].filter(x => !b.has(x))),
+    'B − A': (a, b) => new Set([...b].filter(x => !a.has(x))),
+    'Symmetric difference (A △ B)': (a, b) =>
+      new Set([...a, ...b].filter(x => !(a.has(x) && b.has(x)))),
+    'Complement (in neither)': (a, b) => {
+      const u = new Set([...a, ...b]);
+      return new Set([...Array(12).keys()].filter(x => !u.has(x)));
+    },
+  };
+
+  function buildOpPanel(panelEl, panelIdx, aIdx, bIdx, defaults) {
+    const state = { op: 'Union (A ∪ B)', display: 'Notes', ...defaults };
+
+    panelEl.innerHTML = `
+      <div class="panel-header">
+        <span class="panel-title">${panelLabel(panelIdx)}</span>
+      </div>
+      <div class="op-caption" style="font-size:12px;color:#666;margin-bottom:10px;line-height:1.6;"></div>
+      <div class="panel-body">
+        <div class="fretboard-container"></div>
+        <div class="side-info">
+          <div class="si-controls">
+            <div class="si-control">
+              <label>Operation</label>
+              <select data-ctrl="op">
+                ${Object.keys(OPERATIONS).map(k => `<option value="${k}">${k}</option>`).join('')}
+              </select>
+            </div>
+            <div class="si-control">
+              <label>Labels</label>
+              <select data-ctrl="display">
+                <option value="Notes">Note names</option>
+                <option value="Intervals">Intervals</option>
+              </select>
+            </div>
+          </div>
+          <div class="si-text"></div>
+        </div>
+      </div>
+      <div class="legend"></div>
+    `;
+
+    const opSel = panelEl.querySelector('[data-ctrl=op]');
+    const displaySel = panelEl.querySelector('[data-ctrl=display]');
+    const captionEl = panelEl.querySelector('.op-caption');
+    const fbContainer = panelEl.querySelector('.fretboard-container');
+    const siTextEl = panelEl.querySelector('.si-text');
+    const legendEl = panelEl.querySelector('.legend');
+
+    const noteList = (set) =>
+      [...set].sort((a, b) => a - b).map(pc => display(NOTES[pc])).join(' ') || '—';
+
+    function describe(idx) {
+      const d = panelData[idx];
+      if (!d || d.mode === 'None') return `Fretboard ${idx} — <em>None</em>`;
+      return `${panelLabel(idx)} — ${display(d.root)} ${d.type} <span style="color:#999">{${noteList(d.highlighted)}}</span>`;
+    }
+
+    function render() {
+      const A = panelData[aIdx] || { highlighted: new Set(), rootPc: -1 };
+      const B = panelData[bIdx] || { highlighted: new Set(), rootPc: -1 };
+      const result = OPERATIONS[state.op](A.highlighted, B.highlighted);
+      // Intervals and root coloring are measured against panel A's root.
+      const refRoot = A.rootPc;
+
+      captionEl.innerHTML = `${describe(aIdx)}<br>${describe(bIdx)}`;
+      fbContainer.innerHTML = renderFretboard(result, refRoot, 'Result', state.display, { a: A.highlighted, b: B.highlighted });
+
+      siTextEl.innerHTML = `
+        <div class="si-name">${state.op.replace(/\s*\(.*\)$/, '')}</div>
+        <div class="si-notes">${noteList(result)}</div>
+        <div class="si-desc">${OP_DESCRIPTIONS[state.op] || ''}</div>
+      `;
+
+      const r = [...result];
+      const anyA = r.some(pc => A.highlighted.has(pc) && !B.highlighted.has(pc));
+      const anyB = r.some(pc => B.highlighted.has(pc) && !A.highlighted.has(pc));
+      const anyAB = r.some(pc => A.highlighted.has(pc) && B.highlighted.has(pc));
+      const anyNeither = r.some(pc => !A.highlighted.has(pc) && !B.highlighted.has(pc));
+      const swatch = (c, t) => `<span class="legend-item"><span class="legend-dot" style="background:${c}"></span>${t}</span>`;
+      legendEl.innerHTML = `
+        <span class="legend-item" style="font-weight:600">${state.op} — ${result.size} note${result.size === 1 ? '' : 's'}</span>
+        ${anyA ? swatch(notes.aRoot, `${panelLabel(aIdx)} only`) : ''}
+        ${anyB ? swatch(notes.bRoot, `${panelLabel(bIdx)} only`) : ''}
+        ${anyAB ? `<span class="legend-item"><span class="legend-dot" style="background:linear-gradient(135deg, ${notes.aRoot} 0 50%, ${notes.bRoot} 50% 100%)"></span>Both (A &amp; B)</span>` : ''}
+        ${anyNeither ? swatch(notes.neither, 'Neither') : ''}
+      `;
+    }
+
+    opSel.addEventListener('change', () => { state.op = opSel.value; render(); });
+    displaySel.addEventListener('change', () => { state.display = displaySel.value; render(); });
+
+    opSel.value = state.op;
+    displaySel.value = state.display;
+    opSubscribers.push(render);
+    render();
+
+    return {
+      setConfig(cfg) {
+        if (cfg.op !== undefined) state.op = cfg.op;
+        if (cfg.display !== undefined) state.display = cfg.display;
+        opSel.value = state.op;
+        displaySel.value = state.display;
+        render();
+      },
+      rerender: render,
+      getConfig: () => ({ op: state.op, display: state.display }),
+    };
+  }
+
+  const panel1 = buildPanel(document.getElementById('panel-1'), 1, SAVED.p1 || { mode: 'Chord', root: 'C', type: 'Major', display: 'Notes' }, (mode) => panel2.setConfig({ mode }));
+  const panel2 = buildPanel(document.getElementById('panel-2'), 2, SAVED.p2 || { mode: 'Chord', root: 'A', type: 'Minor', display: 'Notes' }, (mode) => panel1.setConfig({ mode }));
+  const opPanel = buildOpPanel(document.getElementById('panel-3'), 3, 1, 2, SAVED.op || { op: 'Union (A ∪ B)', display: 'Notes' });
+
+  // ---- Wood + Notes pickers: recolor the board and note fills across all panels ----
+  const woodSelect = document.getElementById('wood-select');
+  const notesSelect = document.getElementById('notes-select');
+  const repaintAll = () => { panel1.rerender(); panel2.rerender(); opPanel.rerender(); };
+
+  woodSelect.innerHTML = Object.keys(WOODS).map(n => `<option value="${n}">${n}</option>`).join('');
+  notesSelect.innerHTML = Object.keys(NOTE_THEMES).map(n => `<option value="${n}">${n}</option>`).join('');
+  woodSelect.value = woodName;
+  notesSelect.value = notesName;
+  woodSelect.addEventListener('change', () => { wood = WOODS[woodSelect.value]; repaintAll(); });
+  notesSelect.addEventListener('change', () => { notes = NOTE_THEMES[notesSelect.value]; repaintAll(); });
+
+  // Persist every user choice to localStorage. All controls are <select>s, so a
+  // single delegated 'change' listener covers panel + header changes; preset and
+  // view-mode changes call saveSettings() explicitly (they set values in code).
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        wood: woodSelect.value,
+        notes: notesSelect.value,
+        view: currentView,
+        p1: panel1.getConfig(),
+        p2: panel2.getConfig(),
+        op: opPanel.getConfig(),
+      }));
+    } catch (e) { /* storage unavailable — ignore */ }
+  }
+  document.addEventListener('change', saveSettings);
+
+  // ---- Common setups: curated comparisons that showcase the app ----
+  const CATEGORY_COLOR = {
+    'Compare Scales': '#2f7d8c',
+    'Voice leading': '#7a4fa3',
+    'Compare Chords': '#c0892e',
+    'Scales for Chords': '#3a8f5c',
+    'Keys & Circle of Fifths': '#2f6bb0',
+  };
+  const OP_SYMBOL = {
+    'Intersection (A ∩ B)': '∩',
+    'Union (A ∪ B)': '∪',
+    'A − B': '−',
+    'B − A': '−',
+    'Symmetric difference (A △ B)': '△',
+    'Complement (in neither)': '∁',
+  };
+
+  const PRESETS = [
+    {
+      cat: 'Compare Scales',
+      title: 'Major vs Minor',
+      sub: ['Major — pop, country, folk, classical', 'Natural minor — rock, metal, film, classical'],
+      p1: { mode: 'Scale', root: 'C', type: 'Major (Ionian)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Natural Minor (Aeolian)', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Scales',
+      title: 'Major vs Minor Pentatonic',
+      sub: ['Major pentatonic — country, folk, classic rock', 'Minor pentatonic — blues, rock, metal solos'],
+      p1: { mode: 'Scale', root: 'C', type: 'Major Pentatonic', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Minor Pentatonic', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Scales',
+      title: 'Pentatonic vs Blues',
+      sub: ['Minor pentatonic — rock, blues, hard rock', 'Blues adds the ♭5 “blue note” — blues, R&B, jazz'],
+      p1: { mode: 'Scale', root: 'C', type: 'Minor Pentatonic', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Blues', display: 'Notes' },
+      op: { op: 'B − A', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Scales',
+      title: 'Major vs Major Pentatonic',
+      sub: ['Full major — pop, classical, gospel', 'Pentatonic drops the two tense notes — folk, country'],
+      p1: { mode: 'Scale', root: 'C', type: 'Major (Ionian)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Major Pentatonic', display: 'Notes' },
+      op: { op: 'A − B', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Scales',
+      title: 'Dorian vs Minor',
+      sub: ['Dorian — jazz, funk, modal rock, Celtic', 'Natural minor — rock, pop, classical'],
+      p1: { mode: 'Scale', root: 'C', type: 'Dorian', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Natural Minor (Aeolian)', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Scales',
+      title: 'Mixolydian vs Major',
+      sub: ['Mixolydian — blues, rock, funk, jam bands', 'Major — pop, country, classical'],
+      p1: { mode: 'Scale', root: 'C', type: 'Mixolydian', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Major (Ionian)', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Voice leading',
+      title: 'V7 → I (G7 → C)',
+      sub: ['The strongest resolution: the tritone B–F closes inward', 'Common tone G is held · key of C major'],
+      p1: { mode: 'Chord', root: 'G', type: '7 (dom7)', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'C', type: 'Major', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Voice leading',
+      title: 'ii → V (Dm7 → G7)',
+      sub: ['Smooth ii–V motion — the heart of jazz', 'D and F are common tones · key of C major'],
+      p1: { mode: 'Chord', root: 'D', type: 'm7', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'G', type: '7 (dom7)', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Voice leading',
+      title: 'I → vi (C → Am)',
+      sub: ['Two common tones (C and E) — only one voice moves', 'Relative chords · key of C major'],
+      p1: { mode: 'Chord', root: 'C', type: 'Major', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'A', type: 'Minor', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Voice leading',
+      title: 'I → IV (C → F)',
+      sub: ['To the subdominant — C is the held voice', 'E→F and G→A step up · key of C major'],
+      p1: { mode: 'Chord', root: 'C', type: 'Major', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'F', type: 'Major', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Voice leading',
+      title: 'Deceptive: V → vi (G → Am)',
+      sub: ['No common tones — every voice steps up by a tone or semitone', 'The surprise resolution · key of C major'],
+      p1: { mode: 'Chord', root: 'G', type: 'Major', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'A', type: 'Minor', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Voice leading',
+      title: 'Secondary dominant: D7 → G',
+      sub: ['A “V of V” borrowed from outside the key', 'Common tone D held; F♯ leads up to G'],
+      p1: { mode: 'Chord', root: 'D', type: '7 (dom7)', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'G', type: 'Major', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+
+    {
+      cat: 'Compare Chords',
+      title: 'Major vs Minor',
+      sub: ['One note separates bright from dark', 'The 3rd: E vs E♭'],
+      p1: { mode: 'Chord', root: 'C', type: 'Major', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'C', type: 'Minor', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Chords',
+      title: 'Minor vs Diminished',
+      sub: ['Lower the 5th of a minor triad', 'G vs G♭ (the ♭5)'],
+      p1: { mode: 'Chord', root: 'C', type: 'Minor', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'C', type: 'Diminished', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Chords',
+      title: 'Major vs Augmented',
+      sub: ['Raise the 5th of a major triad', 'G vs G♯ (the ♯5)'],
+      p1: { mode: 'Chord', root: 'C', type: 'Major', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'C', type: 'Augmented', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Chords',
+      title: 'Dominant 7 vs Major 7',
+      sub: ['Both stack a 7th on the triad', 'B♭ pulls home; B rests (♭7 vs ♮7)'],
+      p1: { mode: 'Chord', root: 'C', type: '7 (dom7)', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'C', type: 'maj7', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Chords',
+      title: 'm7 vs m7♭5 (half-diminished)',
+      sub: ['Lower the 5th of a minor 7', 'G vs G♭ (the ♭5)'],
+      p1: { mode: 'Chord', root: 'C', type: 'm7', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'C', type: 'm7♭5 (half-dim)', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Compare Chords',
+      title: 'sus4 vs Major',
+      sub: ['Suspend the 3rd up to the 4th', 'F (sus) vs E (the 3rd)'],
+      p1: { mode: 'Chord', root: 'C', type: 'sus4', display: 'Notes' },
+      p2: { mode: 'Chord', root: 'C', type: 'Major', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+
+    {
+      cat: 'Scales for Chords',
+      title: 'Cmaj7 → Major scale',
+      sub: ['Major 7 chord: play the major scale', 'Land on chord tones, pass through the rest'],
+      p1: { mode: 'Chord', root: 'C', type: 'maj7', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Major (Ionian)', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Scales for Chords',
+      title: 'Cmaj7 → Lydian',
+      sub: ['A brighter color over major 7', 'Lydian’s ♯4 is the added spice'],
+      p1: { mode: 'Chord', root: 'C', type: 'maj7', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Lydian', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Scales for Chords',
+      title: 'Cm7 → Dorian',
+      sub: ['Minor 7: Dorian is the go-to', 'Its natural 6 keeps things bright'],
+      p1: { mode: 'Chord', root: 'C', type: 'm7', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Dorian', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Scales for Chords',
+      title: 'C7 → Mixolydian',
+      sub: ['Dominant 7: Mixolydian fits exactly', 'The major scale with a ♭7'],
+      p1: { mode: 'Chord', root: 'C', type: '7 (dom7)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Mixolydian', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Scales for Chords',
+      title: 'Cm7♭5 → Locrian',
+      sub: ['Half-diminished: Locrian is its home', 'The darkest of the modes'],
+      p1: { mode: 'Chord', root: 'C', type: 'm7♭5 (half-dim)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Locrian', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Scales for Chords',
+      title: 'C7 → Blues',
+      sub: ['Bluesy color over a dominant 7', 'The ♭5 “blue note” adds grit'],
+      p1: { mode: 'Chord', root: 'C', type: '7 (dom7)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Blues', display: 'Notes' },
+      op: { op: 'Union (A ∪ B)', display: 'Notes' },
+    },
+
+    {
+      cat: 'Keys & Circle of Fifths',
+      title: 'C vs G major',
+      sub: ['One step around the circle = one new accidental', 'G major adds F♯'],
+      p1: { mode: 'Scale', root: 'C', type: 'Major (Ionian)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'G', type: 'Major (Ionian)', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Keys & Circle of Fifths',
+      title: 'C vs F major',
+      sub: ['The other direction around the circle', 'F major adds B♭'],
+      p1: { mode: 'Scale', root: 'C', type: 'Major (Ionian)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'F', type: 'Major (Ionian)', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Keys & Circle of Fifths',
+      title: 'C major vs A minor (relative)',
+      sub: ['Relative keys: the same seven notes', 'Only the home note (root) differs'],
+      p1: { mode: 'Scale', root: 'C', type: 'Major (Ionian)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'A', type: 'Natural Minor (Aeolian)', display: 'Notes' },
+      op: { op: 'Intersection (A ∩ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Keys & Circle of Fifths',
+      title: 'C major vs C minor (parallel)',
+      sub: ['Parallel keys: same root, opposite mood', '♭3, ♭6 and ♭7 darken the key'],
+      p1: { mode: 'Scale', root: 'C', type: 'Major (Ionian)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'C', type: 'Natural Minor (Aeolian)', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+    {
+      cat: 'Keys & Circle of Fifths',
+      title: 'G vs D major',
+      sub: ['Continuing around the circle', 'D adds C♯ (and keeps G’s F♯)'],
+      p1: { mode: 'Scale', root: 'G', type: 'Major (Ionian)', display: 'Notes' },
+      p2: { mode: 'Scale', root: 'D', type: 'Major (Ionian)', display: 'Notes' },
+      op: { op: 'Symmetric difference (A △ B)', display: 'Notes' },
+    },
+  ];
+
+  function applyPreset(p) {
+    panel1.setConfig(p.p1);
+    panel2.setConfig(p.p2);
+    opPanel.setConfig(p.op);
+    saveSettings();
+  }
+
+  // Build the presets modal list, grouped by category.
+  (function buildPresetsList() {
+    const container = document.getElementById('presets-list');
+    const cats = [...new Set(PRESETS.map(p => p.cat))];
+    container.innerHTML = cats.map(cat => {
+      const rows = PRESETS
+        .map((p, i) => ({ p, i }))
+        .filter(({ p }) => p.cat === cat)
+        .map(({ p, i }) => `
+          <div class="preset" data-preset="${i}">
+            <div class="preset-icon" style="background:${CATEGORY_COLOR[p.cat]}">${OP_SYMBOL[p.op.op]}</div>
+            <div class="preset-text">
+              <div class="preset-title">${p.title}</div>
+              <div class="preset-sub">${p.sub.join('<br>')}</div>
+            </div>
+          </div>`).join('');
+      return `<div class="preset-group">${cat}</div>${rows}`;
+    }).join('');
+    container.querySelectorAll('.preset').forEach(el => {
+      el.addEventListener('click', () => {
+        applyPreset(PRESETS[+el.dataset.preset]);
+        closeModal(presetsModal);
+      });
+    });
+  })();
+
+  // ---- Modal open/close wiring (OK button, backdrop click, Esc) ----
+  const helpModal = document.getElementById('help-modal');
+  const presetsModal = document.getElementById('presets-modal');
+  const openModal = (m) => m.classList.add('open');
+  const closeModal = (m) => m.classList.remove('open');
+
+  document.getElementById('help-btn').addEventListener('click', () => openModal(helpModal));
+  document.getElementById('presets-btn').addEventListener('click', () => openModal(presetsModal));
+  [helpModal, presetsModal].forEach(m => {
+    m.addEventListener('click', e => { if (e.target === m) closeModal(m); });
+  });
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.addEventListener('click', () => closeModal(b.closest('.modal-backdrop')));
+  });
+
+  // ---- View modes: full / 80% / all-at-once / one-at-a-time ----
+  const viewSelect = document.getElementById('view-select');
+  const oneLabel = document.getElementById('one-label');
+  const panels = [...document.querySelectorAll('.panel')];
+  let currentView = 'full';
+  let focusIndex = 0;
+
+  function setFocus(i) {
+    focusIndex = (i + panels.length) % panels.length;
+    panels.forEach((p, idx) => p.classList.toggle('is-focused', idx === focusIndex));
+    oneLabel.textContent = panelLabel(focusIndex + 1);
+  }
+
+  function setView(mode) {
+    currentView = mode;
+    document.body.classList.remove('view-full', 'view-pct80', 'view-all', 'view-one');
+    document.body.classList.add('view-' + mode);
+    viewSelect.value = mode;
+    if (mode === 'one') {
+      setFocus(focusIndex);
+      // Drop focus off the dropdown so Up/Down drive board navigation, not the select.
+      viewSelect.blur();
+    }
+    saveSettings();
+  }
+
+  viewSelect.addEventListener('change', () => setView(viewSelect.value));
+  document.getElementById('one-prev').addEventListener('click', () => setFocus(focusIndex - 1));
+  document.getElementById('one-next').addEventListener('click', () => setFocus(focusIndex + 1));
+
+  document.addEventListener('keydown', e => {
+    const modalOpen = helpModal.classList.contains('open') || presetsModal.classList.contains('open');
+    if (e.key === 'Escape') {
+      if (modalOpen) { closeModal(helpModal); closeModal(presetsModal); }
+      else if (currentView === 'one') setView('full');
+      return;
+    }
+    if (currentView === 'one' && !modalOpen && e.target.tagName !== 'SELECT') {
+      if (e.key === 'ArrowUp') { e.preventDefault(); setFocus(focusIndex - 1); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); setFocus(focusIndex + 1); }
+    }
+  });
+
+  // Restore the saved view mode on load (defaults to full width).
+  setView(['full', 'pct80', 'all', 'one'].includes(SAVED.view) ? SAVED.view : 'full');
+</script>
+</body>
+</html>
